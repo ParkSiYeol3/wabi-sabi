@@ -39,6 +39,8 @@ type DetailRow = {
   stock: number;
   sold_out: boolean;
   same_day: boolean;
+  unlisted: boolean;
+  coupon_excluded: boolean;
   description: string | null;
   material: string | null;
   size: string | null;
@@ -58,7 +60,7 @@ async function load(id: string): Promise<ProductDetailBundle | null> {
   const { data } = await db
     .from("products")
     .select(
-      "id, name, price, stock, sold_out, same_day, description, material, size, care, origin, images, options, stock_option, enabled_addons, category_id, categories(slug, name_en, name_ko)",
+      "id, name, price, stock, sold_out, same_day, unlisted, coupon_excluded, description, material, size, care, origin, images, options, stock_option, enabled_addons, category_id, categories(slug, name_en, name_ko)",
     )
     .eq("id", id)
     .eq("is_active", true)
@@ -72,6 +74,8 @@ async function load(id: string): Promise<ProductDetailBundle | null> {
     stock: data.stock,
     sold_out: data.sold_out,
     same_day: data.same_day,
+    unlisted: data.unlisted === true,
+    coupon_excluded: data.coupon_excluded === true,
     description: data.description,
     material: data.material,
     size: data.size,
@@ -134,6 +138,8 @@ async function load(id: string): Promise<ProductDetailBundle | null> {
           .from("products")
           .select("id, name, price, stock, sold_out, same_day, images, categories(name_en)")
           .eq("is_active", true)
+          // 개인결제(0087)는 다른 상품의 '관련 상품'에 뜨지 않게.
+          .eq("unlisted", false)
           .eq("category_id", data.category_id)
           .neq("id", id)
           .order("created_at", { ascending: false })

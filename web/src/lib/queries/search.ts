@@ -50,6 +50,8 @@ export async function getSearchCatalog(tree: CategoryNode[]): Promise<SearchItem
       "id, name, price, stock, sold_out, same_day, images, material, origin, categories(slug, name_ko, name_en)",
     )
     .eq("is_active", true)
+    // 링크로만 파는 상품(개인결제, 0087)은 목록에서 뺀다. 상세 링크로는 열린다.
+    .eq("unlisted", false)
     .order("created_at", { ascending: false })
     .returns<Row[]>();
   if (error || !data) {

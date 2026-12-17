@@ -27,6 +27,15 @@ export type Coupon = {
   is_active: boolean;
 };
 
+// 쿠폰 계산 기준 금액 — 쿠폰 적용 제외 상품(0087, 개인결제 등) 줄을 뺀 상품+추가옵션
+// 합계. 아래 couponUsable·couponDiscount 의 subtotal 자리에 이 값을 넣는다. 배송비는
+// 주문 전체 금액으로 정하므로(shippingFeeFor) 여기와 상관없다.
+export function couponBaseAmount(
+  lines: { amount: number; excluded: boolean }[],
+): number {
+  return lines.reduce((n, l) => (l.excluded ? n : n + l.amount), 0);
+}
+
 // 할인액(원). subtotal=상품+옵션 합계(배송비 제외), shippingFee=그 주문의 배송비.
 // 무료배송 쿠폰은 배송비만큼을 깎는다 — 주문 합계가 subtotal+배송비−할인 이라
 // 결과적으로 배송비가 0이 된다. 그 외 유형은 subtotal 을 넘지 못한다.
@@ -35,7 +44,8 @@ export function couponDiscount(
   subtotal: number,
   shippingFee = 0,
 ): number {
-  if (subtotal < coupon.min_order) return 0;
+  // 기준 금액 0 = 쿠폰 적용 제외 상품만 담김(0087). couponUsable 과 같은 판정.
+  if (subtotal <= 0 || subtotal < coupon.min_order) return 0;
   if (coupon.discount_type === "free_shipping")
     return Math.max(0, shippingFee);
 
@@ -64,6 +74,10 @@ export function couponUsable(
     return { ok: false, reason: "사용 기간이 만료된 쿠폰입니다." };
   if (coupon.max_uses != null && coupon.used_count >= coupon.max_uses)
     return { ok: false, reason: "쿠폰이 모두 소진되었습니다." };
+  // 담긴 상품이 모두 쿠폰 적용 제외(0087)면 기준 금액이 0 이다. 최소주문 0원 쿠폰이나
+  // 무료배송 쿠폰이 여기서 통과하지 않게 먼저 막는다.
+  if (subtotal <= 0)
+    return { ok: false, reason: "쿠폰 적용 제외 상품이라 쿠폰을 쓸 수 없어요." };
   if (subtotal < coupon.min_order)
     return {
       ok: false,

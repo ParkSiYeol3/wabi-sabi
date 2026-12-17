@@ -33,6 +33,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .from("products")
       .select("id, created_at, images")
       .eq("is_active", true)
+      // 링크로만 파는 상품(개인결제, 0087)은 검색엔진에 알리지 않는다.
+      .eq("unlisted", false)
       .returns<{ id: string; created_at: string | null; images: unknown }[]>();
     productRoutes = (data ?? []).map((p) => {
       const imgs = Array.isArray(p.images)

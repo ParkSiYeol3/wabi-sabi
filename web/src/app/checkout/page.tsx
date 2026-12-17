@@ -24,9 +24,11 @@ import {
   createPendingOrder,
   getMyAddresses,
   getMyCoupons,
+  getCouponExcludedIds,
   type SavedAddress,
 } from "./actions";
 import {
+  couponBaseAmount,
   couponDiscount,
   couponUsable,
   couponLabel,
@@ -92,6 +94,20 @@ export default function CheckoutPage() {
   // 쿠폰(0059) — 로그인 사용자의 지갑 중 유효한 것. 선택 시 subtotal 에서 할인.
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [selectedCouponId, setSelectedCouponId] = useState<string | null>(null);
+  // 쿠폰 적용 제외 상품(0087, 개인결제 등) — 장바구니 줄엔 이 표시가 없어 서버에 묻는다.
+  // 할인 미리보기를 서버 계산(createPendingOrder)과 맞추는 용도. 확정은 서버가 한다.
+  const [excludedIds, setExcludedIds] = useState<string[]>([]);
+  const productIdsKey = [...new Set(items.map((i) => i.id))].sort().join(",");
+  useEffect(() => {
+    if (!productIdsKey) return;
+    let active = true;
+    getCouponExcludedIds(productIdsKey.split(",")).then((list) => {
+      if (active) setExcludedIds(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, [productIdsKey]);
   // 자동 채움은 최초 1회만 — user 참조가 갱신돼도 사용자가 수정 중인 값을 덮지 않게.
   const autoFilledRef = useRef(false);
 
@@ -178,6 +194,15 @@ export default function CheckoutPage() {
   const merchandise = subtotal + addonSum;
   const shipping = shippingFeeFor(merchandise);
   const freeGap = amountToFreeShipping(merchandise);
+  // 쿠폰 계산 기준 금액 — 쿠폰 적용 제외 상품(0087) 줄을 뺀다(서버와 같은 함수).
+  const excludedSet = new Set(excludedIds);
+  const couponBase = couponBaseAmount(
+    items.map((i) => ({
+      amount: i.price * i.quantity + addonsTotal(i.addons),
+      excluded: excludedSet.has(i.id),
+    })),
+  );
+  const hasExcluded = items.some((i) => excludedSet.has(i.id));
   // 쿠폰 할인 — 선택 쿠폰이 현재 subtotal 에서 사용 가능할 때만 적용(서버와 동일 계산).
   // 로그아웃 시엔 목록을 비워(파생) 남은 선택이 적용되지 않게 한다.
   const activeCoupons = user ? coupons : [];
@@ -185,11 +210,11 @@ export default function CheckoutPage() {
     activeCoupons.find((c) => c.id === selectedCouponId) ?? null;
   // 배송비를 함께 넘긴다 — 무료배송 쿠폰(0066)은 배송비만큼 깎고, 이미 무료면 못 쓴다.
   const couponOk = selectedCoupon
-    ? couponUsable(selectedCoupon, merchandise, shipping).ok
+    ? couponUsable(selectedCoupon, couponBase, shipping).ok
     : false;
   const discount =
     selectedCoupon && couponOk
-      ? couponDiscount(selectedCoupon, merchandise, shipping)
+      ? couponDiscount(selectedCoupon, couponBase, shipping)
       : 0;
   const appliedCouponId = discount > 0 ? selectedCouponId : null;
   const total = merchandise + shipping - discount;
@@ -201,8 +226,8 @@ export default function CheckoutPage() {
     !authLoading &&
     !user &&
     signupOffer &&
-    couponUsable(signupOffer, merchandise, shipping).ok
-      ? couponDiscount(signupOffer, merchandise, shipping)
+    couponUsable(signupOffer, couponBase, shipping).ok
+      ? couponDiscount(signupOffer, couponBase, shipping)
       : 0;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -371,8 +396,14 @@ export default function CheckoutPage() {
                   />
                   적용 안 함
                 </label>
+                {/* 개인결제처럼 쿠폰 적용 제외 상품이 있으면 왜 쿠폰이 덜 되는지 알린다. */}
+                {hasExcluded && (
+                  <p className="break-keep text-xs leading-5 text-wabi-fg-muted">
+                    쿠폰 적용 제외 상품은 할인과 최소 주문 금액 계산에서 빠져요.
+                  </p>
+                )}
                 {activeCoupons.map((c) => {
-                  const usable = couponUsable(c, merchandise, shipping);
+                  const usable = couponUsable(c, couponBase, shipping);
                   return (
                     <label
                       key={c.id}

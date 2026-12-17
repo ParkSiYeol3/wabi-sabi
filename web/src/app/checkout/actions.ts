@@ -13,6 +13,7 @@ import {
 import { shippingFeeFor } from "@/lib/shipping";
 import { availableStock } from "@/lib/inventory";
 import {
+  couponBaseAmount,
   couponDiscount,
   couponUsable,
   COUPONS_ENABLED,
@@ -147,6 +148,23 @@ export async function getMyCoupons(): Promise<Coupon[]> {
     );
 }
 
+// 쿠폰 적용 제외 상품(0087) — 결제 화면이 쿠폰 할인 미리보기를 서버 계산과 맞추려고
+// 장바구니 상품 중 제외 상품 id 만 받아 간다. 장바구니 줄(로컬·서버 동기화)엔 이
+// 표시가 없어서 결제 화면에서 한 번 물어본다. 공개 읽기 범위(is_active)라 노출 걱정 없음.
+const productIdsSchema = z.array(z.string().uuid()).max(30);
+export async function getCouponExcludedIds(ids: string[]): Promise<string[]> {
+  const parsed = productIdsSchema.safeParse(ids);
+  if (!parsed.success || parsed.data.length === 0) return [];
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("products")
+    .select("id")
+    .in("id", parsed.data)
+    .eq("is_active", true)
+    .eq("coupon_excluded", true);
+  return ((data ?? []) as { id: string }[]).map((p) => p.id);
+}
+
 export type CreateOrderResult =
   | { ok: true; orderId: string; amount: number; orderName: string }
   | { ok: false; error: string };
@@ -222,7 +240,7 @@ export async function createPendingOrder(
   const ids = lines.map((l) => l.id);
   const { data: products } = await supabase
     .from("products")
-    .select("id, name, price, stock, sold_out, options, stock_option")
+    .select("id, name, price, stock, sold_out, options, stock_option, coupon_excluded")
     .in("id", ids)
     .eq("is_active", true);
   if (!products || products.length === 0)
@@ -251,6 +269,8 @@ export async function createPendingOrder(
     }
   }
   let subtotal = 0;
+  // 쿠폰 계산 기준 금액 — 쿠폰 적용 제외 상품(0087) 줄을 뺀 합계(couponBaseAmount).
+  const couponLines: { amount: number; excluded: boolean }[] = [];
   let giftSelected = false;
   const items: {
     product_id: string;
@@ -323,7 +343,9 @@ export async function createPendingOrder(
     const lineAddonTotal = addonsTotal(line.addons);
     if (resolveAddons(line.addons).some((a) => a.code === GIFT_WRAP_CODE))
       giftSelected = true;
-    subtotal += unitPrice * line.quantity + lineAddonTotal;
+    const lineAmount = unitPrice * line.quantity + lineAddonTotal;
+    subtotal += lineAmount;
+    couponLines.push({ amount: lineAmount, excluded: p.coupon_excluded === true });
     items.push({
       product_id: p.id,
       product_name: p.name,
@@ -361,9 +383,11 @@ export async function createPendingOrder(
       expires_at: effectiveExpiry(found.expires_at, wallet.expires_at),
     };
     // 배송비를 함께 넘긴다 — 무료배송 쿠폰(0066)은 배송비만큼 깎고, 이미 무료면 못 쓴다.
-    const usable = couponUsable(coupon, subtotal, shippingFee);
+    // 최소주문·할인은 쿠폰 적용 제외 상품(0087)을 뺀 금액으로 본다.
+    const couponBase = couponBaseAmount(couponLines);
+    const usable = couponUsable(coupon, couponBase, shippingFee);
     if (!usable.ok) return { ok: false, error: usable.reason };
-    discount = couponDiscount(coupon, subtotal, shippingFee);
+    discount = couponDiscount(coupon, couponBase, shippingFee);
     appliedCouponId = coupon.id;
   }
 

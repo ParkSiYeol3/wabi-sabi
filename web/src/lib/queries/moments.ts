@@ -160,6 +160,8 @@ export async function getTaggableProducts(): Promise<MomentProductTag[]> {
     .from("products")
     .select("id, name, images")
     .eq("is_active", true)
+    // 개인결제(0087)는 글에 태그할 기물 후보에서 뺀다.
+    .eq("unlisted", false)
     .order("created_at", { ascending: false });
   return ((data as { id: string; name: string; images: unknown }[]) ?? []).map(
     (p) => ({ id: p.id, name: p.name, image: firstImage(p.images) }),

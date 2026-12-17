@@ -42,6 +42,10 @@ export interface ProductDetail {
   sold_out: boolean;
   // 당일발송 표시(대표님 #838). 품절이면 화면에서 숨긴다.
   same_day: boolean;
+  // 개인결제(0087) — 목록에선 빠지고 링크로만 열린다. 상세는 noindex.
+  unlisted: boolean;
+  // 쿠폰 적용 제외(0087) — 상세에 안내, 가입 쿠폰 띠 숨김. 계산은 결제 서버가 한다.
+  coupon_excluded: boolean;
   description: string | null;
   material: string | null;
   size: string | null;
@@ -119,7 +123,9 @@ async function loadShopBrowse(
   let query = db
     .from("products")
     .select(`id, name, price, stock, sold_out, same_day, images, ${join}`)
-    .eq("is_active", true);
+    .eq("is_active", true)
+    // 링크로만 파는 상품(개인결제, 0087)은 목록에서 뺀다. 상세 링크로는 열린다.
+    .eq("unlisted", false);
 
   // 대분류 slug 는 하위 소분류까지 확장해 매칭한다(#193 2계층 트리, 0036 DB 판).
   if (filterByCategory)
