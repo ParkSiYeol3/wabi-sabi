@@ -13,6 +13,8 @@ type Product = {
   is_active: boolean;
   sold_out: boolean;
   same_day: boolean;
+  // 개인결제(0087) — 손님 목록에 안 나오는 상품이라 관리 목록에서 구분해 보여 준다.
+  unlisted?: boolean;
   images: string[] | null;
 };
 
@@ -31,12 +33,17 @@ export function ProductGridCard({ product: p }: { product: Product }) {
       className="group block overflow-hidden rounded-xl border border-wabi-border bg-wabi-bg/50 shadow-sm transition-colors hover:border-wabi-fg/40"
     >
       <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-wabi-muted">
-        {/* 비공개가 우선(손님에게 아예 안 보임) → 그다음 품절. */}
+        {/* 비공개가 우선(손님에게 아예 안 보임) → 링크 전용(개인결제 0087) → 품절 덮개. */}
         {!p.is_active ? (
           <span className="absolute right-2 top-2 z-20 rounded-full border border-wabi-border bg-wabi-bg/90 px-2 py-0.5 text-[10px] text-wabi-fg-muted">
             비공개
           </span>
-        ) : soldOut ? (
+        ) : p.unlisted ? (
+          <span className="absolute right-2 top-2 z-20 rounded-full border border-wabi-border bg-wabi-bg/90 px-2 py-0.5 text-[10px] text-wabi-fg-muted">
+            링크 전용
+          </span>
+        ) : null}
+        {p.is_active && soldOut ? (
           <span className="absolute inset-0 z-10 flex items-center justify-center bg-white/70 text-xs tracking-wide text-wabi-fg">
             Out of Stock
           </span>

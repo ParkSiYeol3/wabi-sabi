@@ -9,6 +9,7 @@ import { OriginPicker } from "@/components/admin/origin-picker";
 import { AttributePicker } from "@/components/admin/attribute-picker";
 import { CareMultiPicker } from "@/components/admin/care-multi-picker";
 import { ProductOptionsFields } from "@/components/admin/product-options-fields";
+import { ProductSaleFlags } from "@/components/admin/product-sale-flags";
 import { AutoGrowTextarea } from "@/components/admin/auto-grow-textarea";
 import { blockImplicitSubmit } from "@/lib/form-keys";
 import { MATERIALS, SIZES, CARES } from "@/lib/product-attributes";
@@ -33,6 +34,9 @@ export type ProductEditValues = {
   optionStock: Record<string, number>;
   // 옵션 값별 가격(0061) — 값별 금액(없는 값은 기본가).
   optionPrice: Record<string, number>;
+  // 개인결제(0087) — 목록 숨김·쿠폰 적용 제외. DB 컬럼 이름 그대로.
+  unlisted: boolean;
+  coupon_excluded: boolean;
 };
 
 // 기존 상품 본문 수정 폼 (대표님 지시 — 이미 올린 상품 글 수정).
@@ -155,6 +159,11 @@ export function ProductEditForm({
         initialStockOption={product.stockOption}
         initialOptionStock={product.optionStock}
         initialOptionPrice={product.optionPrice}
+      />
+      <ProductSaleFlags
+        unlisted={product.unlisted}
+        couponExcluded={product.coupon_excluded}
+        className="sm:col-span-2"
       />
       <div className="flex items-center gap-3 sm:col-span-2">
         <Button

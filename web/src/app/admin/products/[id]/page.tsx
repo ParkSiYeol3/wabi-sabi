@@ -19,6 +19,7 @@ import {
 import { parseOptionGroups } from "@/lib/product-options";
 import { ADDON_CODES } from "@/lib/addons";
 import { leafCategoryOptions, type CategoryRow } from "../leaf-options";
+import { SITE_URL } from "@/lib/site-url";
 
 // DB 원본 행 — options/enabled_addons 는 jsonb 라 파싱해 ProductEditValues 로 변환.
 // 관리(재고·노출·사진·삭제)에 필요한 stock·is_active·images 도 함께 읽는다.
@@ -52,7 +53,7 @@ export default async function AdminProductEditPage({
       db
         .from("products")
         .select(
-          "id, name, price, category_id, description, material, size, care, origin, options, enabled_addons, stock, stock_option, is_active, sold_out, same_day, images",
+          "id, name, price, category_id, description, material, size, care, origin, options, enabled_addons, stock, stock_option, is_active, sold_out, same_day, unlisted, coupon_excluded, images",
         )
         .eq("id", id)
         .maybeSingle<ProductRow>(),
@@ -121,6 +122,21 @@ export default async function AdminProductEditPage({
         </Link>
       </div>
       <div className="space-y-6">
+        {/* 개인결제(0087) — 목록에 안 나오는 상품이라 손님에게 보낼 링크를 바로 보여 준다.
+            공개(is_active)일 때만 열리므로 비공개면 그 사실도 알린다. */}
+        {row.unlisted && (
+          <Panel className="p-6">
+            <SectionHeading>손님에게 보낼 링크</SectionHeading>
+            <p className="mt-2 select-all break-all text-sm text-wabi-fg">
+              {`${SITE_URL}/shop/${row.id}`}
+            </p>
+            <p className="mt-2 break-keep text-xs leading-5 text-wabi-fg-muted">
+              {row.is_active
+                ? "쇼핑몰 목록·검색에는 나오지 않아요. 이 링크를 카카오톡 등으로 보내 주세요."
+                : "지금은 비공개라 링크를 열어도 상품이 보이지 않아요. 판매 상태를 공개로 바꿔 주세요."}
+            </p>
+          </Panel>
+        )}
         {/* 사진 관리 — 순서·삭제·편집·추가 */}
         <Panel className="p-6">
           <SectionHeading>사진 관리</SectionHeading>

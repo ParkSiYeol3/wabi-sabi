@@ -50,6 +50,8 @@ export async function generateMetadata({
   return {
     title: product.name,
     description,
+    // 링크로만 파는 개인결제 상품(0087)은 검색엔진에 올리지 않는다.
+    ...(product.unlisted ? { robots: NOINDEX } : {}),
     // ?layout= 같은 쿼리가 붙은 주소가 색인되지 않게 정규 주소를 못 박는다(#609).
     alternates: { canonical: `/shop/${product.id}` },
     openGraph: {
@@ -321,6 +323,10 @@ export default async function ProductDetailPage({
               <span className="text-wabi-fg-muted">~</span>
             )}
           </p>
+          {/* 쿠폰 적용 제외(0087, 개인결제 등) — 결제 화면에서 쿠폰이 안 되는 이유를 미리. */}
+          {product.coupon_excluded && (
+            <p className="mt-1 text-xs text-wabi-fg-muted">쿠폰 적용 제외 상품</p>
+          )}
 
           {/* 상세 설명은 아래 갤러리 첫 사진 밑으로 옮겼다(대표님 #613) —
               ProductGallery 의 description prop. */}
@@ -338,6 +344,7 @@ export default async function ProductDetailPage({
             addonImages={addonImages}
             variantGroup={product.variantGroup ?? null}
             variantPrices={product.variantPrices ?? {}}
+            couponExcluded={product.coupon_excluded}
           />
 
           {/* 품절이면 재입고 알림 (#166) — 로그인 사용자만(발송 주소 = 계정 이메일) */}

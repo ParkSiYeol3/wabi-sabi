@@ -36,6 +36,8 @@ type Props = {
   variantGroup?: string | null;
   /** 그 그룹의 값별 판매가. 값이 없으면 기본가(product.price)를 쓴다. */
   variantPrices?: Record<string, number>;
+  /** 쿠폰 적용 제외 상품(0087, 개인결제 등) — 가입 쿠폰 띠를 띄우지 않는다. */
+  couponExcluded?: boolean;
 };
 
 export function ProductDetailActions({
@@ -46,6 +48,7 @@ export function ProductDetailActions({
   addonImages,
   variantGroup = null,
   variantPrices = {},
+  couponExcluded = false,
 }: Props) {
   const router = useRouter();
   const add = useCart((s) => s.add);
@@ -317,8 +320,9 @@ export function ProductDetailActions({
         className="pointer-events-none fixed inset-x-0 bottom-0 z-30 md:hidden"
         style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
       >
-        {/* 가입 축하 쿠폰 한 줄 띠(#722) — 비로그인일 때만. 같은 컨테이너라 늘 이 바 바로 위. */}
-        <SignupCouponStrip />
+        {/* 가입 축하 쿠폰 한 줄 띠(#722) — 비로그인일 때만. 같은 컨테이너라 늘 이 바 바로 위.
+            쿠폰을 쓸 수 없는 상품(0087)에선 띄우지 않는다(못 쓰는 혜택 광고가 됨). */}
+        {!couponExcluded && <SignupCouponStrip />}
         <div
           data-buy-bar
           className="pointer-events-auto mx-3 flex items-center gap-2 rounded-2xl border border-wabi-border bg-wabi-bg/95 px-4 py-3 shadow-[0_6px_28px_rgba(0,0,0,0.12)] backdrop-blur"

@@ -141,6 +141,14 @@ function resolveVariantPrices(
   };
 }
 
+// 개인결제(0087) 체크 2개 — 체크박스는 체크됐을 때만 "on" 이 온다. 등록·수정 공용.
+function saleFlagsField(formData: FormData) {
+  return {
+    unlisted: formData.get("unlisted") === "on",
+    coupon_excluded: formData.get("coupon_excluded") === "on",
+  };
+}
+
 function imageFiles(formData: FormData): File[] {
   return formData
     .getAll("images")
@@ -203,6 +211,7 @@ export async function createProduct(
       origin,
       options: optionsField(formData),
       enabled_addons: enabledAddonsField(formData),
+      ...saleFlagsField(formData),
     })
     .select("id")
     .single();
@@ -241,7 +250,7 @@ export async function createProduct(
     action: "product.create",
     targetTable: "products",
     targetId: inserted.id,
-    meta: { name, price, stock },
+    meta: { name, price, stock, ...saleFlagsField(formData) },
   });
   revalidatePath("/admin/products");
   revalidatePath("/");
@@ -297,6 +306,7 @@ export async function updateProduct(
       origin,
       options: optionsField(formData),
       enabled_addons: enabledAddonsField(formData),
+      ...saleFlagsField(formData),
       stock_option: optStock.stockOption,
       // 관리 상품이면 flat stock 을 값별 합으로 맞춘다(미관리면 기존 stock 유지 —
       // 본문 수정 폼은 flat 재고를 편집하지 않으므로 건드리지 않는다).
@@ -326,12 +336,14 @@ export async function updateProduct(
     action: "product.update",
     targetTable: "products",
     targetId: id,
-    meta: { name, price, category_id: categoryId },
+    meta: { name, price, category_id: categoryId, ...saleFlagsField(formData) },
   });
   revalidatePath("/admin/products");
   revalidatePath("/");
   revalidatePath("/shop"); // 상품 목록 탐색 캐시(#185) 무효화
-  revalidatePath(`/shop/${id}`); // 상세 캐시(#181) 무효화
+  // 상세 캐시(#181) 무효화 — 목록 숨김(0087)을 바꾸면 다른 상품 상세의 '관련 상품'
+  // 카드도 달라지므로 이 상품 경로만이 아니라 상세 전체를 비운다(setSameDay 와 같음).
+  revalidatePath("/shop/[id]", "page");
   return { ok: true, message: "저장되었습니다." };
 }
 
