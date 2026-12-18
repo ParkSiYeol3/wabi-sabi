@@ -19,6 +19,7 @@ type Product = {
   sold_out: boolean;
   same_day: boolean;
   unlisted: boolean;
+  coupon_excluded: boolean;
   images: string[] | null;
   category_id: string | null;
 };
@@ -29,7 +30,7 @@ export default async function AdminProductsPage() {
 
   const { data: products } = await db
     .from("products")
-    .select("id, name, price, stock, is_active, sold_out, same_day, unlisted, images, category_id")
+    .select("id, name, price, stock, is_active, sold_out, same_day, unlisted, coupon_excluded, images, category_id")
     .order("created_at", { ascending: false })
     .returns<Product[]>();
 
