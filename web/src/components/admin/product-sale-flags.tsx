@@ -2,7 +2,7 @@
 // 체크박스는 체크됐을 때만 "on" 으로 전송되고, 서버 액션이 === "on" 으로 읽는다.
 // uncontrolled(defaultChecked) — 등록 폼은 성공 후 key 로 remount 해 초기화한다.
 // 적립금: 사이트에 적립금 기능이 없어 어떤 상품도 쌓이지 않는다(2026-12-18 확인).
-// 라벨이 '쿠폰·적립금 제외'를 약속하므로, 적립금을 만들게 되면 coupon_excluded 상품은 적립 대상에서 빼야 한다.
+// 설명 문구가 '적립금은 쌓이지 않음'을 약속하므로, 적립금을 만들게 되면 coupon_excluded 상품은 적립 대상에서 빼야 한다.
 export function ProductSaleFlags({
   unlisted = false,
   couponExcluded = false,
@@ -40,7 +40,7 @@ export function ProductSaleFlags({
           className="mt-0.5 size-4 shrink-0"
         />
         <span className="break-keep">
-          쿠폰·적립금 제외
+          쿠폰 적용 제외
           <span className="mt-0.5 block text-xs leading-5 text-wabi-fg-muted">
             이 상품은 쿠폰 할인이 안 되고, 쿠폰 최소 주문 금액에도 들어가지 않아요.
             적립금은 사이트에 기능이 없어서 원래 쌓이지 않아요.
