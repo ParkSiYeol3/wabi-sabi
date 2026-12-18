@@ -15,6 +15,8 @@ type Product = {
   same_day: boolean;
   // 개인결제(0087) — 손님 목록에 안 나오는 상품이라 관리 목록에서 구분해 보여 준다.
   unlisted?: boolean;
+  // 쿠폰·적립금 제외(0087) — 목록에 공개된 개인결제 상품도 관리 목록에서 알아보게.
+  coupon_excluded?: boolean;
   images: string[] | null;
 };
 
@@ -71,11 +73,16 @@ export function ProductGridCard({ product: p }: { product: Product }) {
           {/* 당일발송 켜진 상품(#838) — 손님 화면과 같은 뱃지. */}
           {p.same_day && <SameDayBadge />}
         </div>
-        <p className="flex items-center gap-1.5 text-sm font-semibold lining-nums tabular-nums text-wabi-fg">
+        <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold lining-nums tabular-nums text-wabi-fg">
           {won(p.price)}
           {!soldOut && isLowStock(p.stock) && (
             <span className="rounded-full border border-amber-300 px-1.5 py-0.5 text-[10px] font-normal text-amber-800">
               재고 {p.stock}
+            </span>
+          )}
+          {p.coupon_excluded && (
+            <span className="whitespace-nowrap rounded-full border border-wabi-border px-1.5 py-0.5 text-[10px] font-normal text-wabi-fg-muted">
+              쿠폰·적립금 제외
             </span>
           )}
         </p>
